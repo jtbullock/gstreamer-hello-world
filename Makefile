@@ -1,27 +1,49 @@
-export PKG_CONFIG_PATH=/Library/Frameworks/GStreamer.framework/Versions/1.0/lib/pkgconfig
-export PATH:=/Library/Frameworks/GStreamer.framework/Versions/1.0/bin:$(PATH)
-export TEST_VAR=/Users/joshbullock
+# Compiler and flags
+CC      := cc
 
-CC     = cc
-CFLAGS = $(shell pkgconf --define-variable=PATH=$(PATH) --define-variable=PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) --cflags gstreamer-1.0`)
-LIBS   = $(shell pkgconf --define-variable=PATH=$(PATH) --define-variable=PKG_CONFIG_PATH=$(PKG_CONFIG_PATH) --libs gstreamer-1.0`)
+# Directories
+SRC_DIR   := src
+BUILD_DIR := build
+BIN_DIR   := bin
 
-all: gstreamer-hello-world
+# Sources and objects
+TARGET := $(BIN_DIR)/gstreamer-hello-world
 
-gstreamer-hello-world: gstreamer-hello-world.c
-	$(CC) $(CFLAGS) gstreamer-hello-world.c -o bin/gstreamer-hello-world $(LIBS)
+GSTREAMER_PATH       := /Library/Frameworks/GStreamer.framework/Versions/1.0/bin
+GSTREAMER_PKG_CONFIG := /Library/Frameworks/GStreamer.framework/Versions/1.0/lib/pkgconfig
 
+export PATH := $(GSTREAMER_PATH):$(PATH)
+export PKG_CONFIG_PATH := $(GSTREAMER_PKG_CONFIG)
+
+# -------------------------------
+# Phony targets
+# -------------------------------
+.PHONY: all clean dirs
+
+# Default target
+all: dirs $(TARGET)
+
+# Create build directories if they don't exist
+dirs:
+	@mkdir -p $(BUILD_DIR) $(BIN_DIR)
+
+cflags: dirs
+	pkgconf --cflags gstreamer-1.0 > $(BUILD_DIR)/cflags.txt
+
+lib: dirs
+	pkgconf --libs gstreamer-1.0 > $(BUILD_DIR)/lib.txt 
+
+# Link the final executable
+$(TARGET): $(SRC_DIR)/gstreamer-hello-world.c | dirs cflags lib
+	$(CC) @$(BUILD_DIR)/cflags.txt $(SRC_DIR)/gstreamer-hello-world.c -o $(TARGET) @$(BUILD_DIR)/lib.txt 
+
+# Clean build artifacts
 clean:
-	rm -f bin/gstreamer-hello-world
+	rm -rf $(BUILD_DIR) $(BIN_DIR)
 
-	#@echo "CFLAGS: $(CFLAGS)" 
-	#@echo "LIBS: $(LIBS)"
-	#@echo "test: $(TEST_VAR)"
-test:
-	@echo "PKG_CONFIG_PATH: $(PKG_CONFIG_PATH)"
-	@echo "PATH: $(PATH)"
-
-	@echo $(shell pkgconf --cflags gstreamer-1.0)
-
-run: gstreamer-hello-world
+run: $(TARGET)
 	./bin/gstreamer-hello-world
+
+# Optional: show variables for debugging
+print-%:
+	@echo '$*=$($*)'
